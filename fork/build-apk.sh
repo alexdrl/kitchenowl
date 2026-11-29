@@ -9,7 +9,7 @@
 set -eu
 REF="$1"; NAME="$2"; NUMBER="$3"
 # Not FLUTTER_VERSION: the cirruslabs image already sets that one to its own version.
-KO_FLUTTER="${KO_FLUTTER:-3.50.0}"
+KO_FLUTTER="${KO_FLUTTER:-3.50.1}"
 SDK="/cache/flutter-$KO_FLUTTER"
 
 if [ ! -x "$SDK/bin/flutter" ]; then
