@@ -68,4 +68,9 @@ flutter {
 
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
+    // Wear OS bridge (WearBridge.kt, ../wear): the Wearable Data Layer, and WorkManager to run
+    // the headless engine that applies the watch's actions while the app is closed.
+    implementation("com.google.android.gms:play-services-wearable:19.0.0")
+    implementation("androidx.work:work-runtime:2.12.0")
+    implementation("androidx.concurrent:concurrent-futures:1.3.0")
 }

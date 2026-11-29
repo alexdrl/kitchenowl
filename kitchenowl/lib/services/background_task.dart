@@ -1,6 +1,7 @@
 import 'package:kitchenowl/config.dart';
 import 'package:kitchenowl/cubits/auth_cubit.dart';
 import 'package:kitchenowl/models/household.dart';
+import 'package:kitchenowl/models/shoppinglist.dart';
 import 'package:kitchenowl/services/api/api_service.dart';
 import 'package:kitchenowl/services/location_service.dart';
 import 'package:kitchenowl/services/menu_widget.dart';
@@ -65,12 +66,25 @@ class BackgroundTask {
     return ApiService.getInstance().isAuthenticated();
   }
 
+  /// Fetches the lists of [householdId] and stores them in the cache; null when offline.
+  static Future<List<ShoppingList>?> refreshShoppingLists(int householdId) =>
+      _fetchShoppingLists(PreferenceStorage.getInstance(), householdId);
+
   static Future<void> _refreshShoppingLists(
     PreferenceStorage preferenceStorage,
   ) async {
     final householdId = await preferenceStorage.readInt(key: 'lastHouseholdId');
     if (householdId == null) return;
 
+    // Not published to the watch from here: this engine (created by the
+    // background_fetch plugin) has no Wear channel. WearRefreshWorker does that.
+    await _fetchShoppingLists(preferenceStorage, householdId);
+  }
+
+  static Future<List<ShoppingList>?> _fetchShoppingLists(
+    PreferenceStorage preferenceStorage,
+    int householdId,
+  ) async {
     final recentItemsCount =
         await preferenceStorage.readInt(key: 'recentItemsCount') ?? 9;
     final household = Household(id: householdId);
@@ -83,5 +97,7 @@ class BackgroundTask {
           .writeShoppingLists(household, shoppingLists);
       await LocationService.syncGeofences(household, shoppingLists);
     }
+
+    return shoppingLists;
   }
 }
