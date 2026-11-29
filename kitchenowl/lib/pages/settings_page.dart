@@ -24,6 +24,7 @@ import 'package:kitchenowl/services/api/api_service.dart';
 import 'package:kitchenowl/services/location_service.dart';
 import 'package:kitchenowl/styles/colors.dart';
 import 'package:kitchenowl/widgets/settings/color_button.dart';
+import 'package:kitchenowl/widgets/settings/send_logs_tile.dart';
 import 'package:kitchenowl/widgets/sliver_expansion_tile.dart';
 import 'package:kitchenowl/widgets/user_list_tile.dart';
 import 'package:sliver_tools/sliver_tools.dart';
@@ -623,6 +624,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   "https://github.com/TomBursch/kitchenowl/issues/new/choose",
                 ),
               ),
+              const SendLogsTile(),
               ListTile(
                 title: Text(AppLocalizations.of(context)!.helpTranslate),
                 leading: const Icon(Icons.translate_rounded),
