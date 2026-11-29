@@ -1727,7 +1727,7 @@ requires-dist = [
     { name = "flask-sqlalchemy", specifier = ">=3.1.1" },
     { name = "gevent", specifier = ">=24.11.1" },
     { name = "greenlet", specifier = ">=3.1.1" },
-    { name = "icalendar" },
+    { name = "icalendar", specifier = ">=7.3.0" },
     { name = "ingredient-parser-nlp", specifier = ">=2.0.0" },
     { name = "lark", specifier = ">=1.2.2" },
     { name = "litellm", specifier = ">=1.65.0" },
