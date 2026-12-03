@@ -117,6 +117,7 @@ class _PlannerPageState extends State<PlannerPage> {
     );
 
     return SafeArea(
+      bottom: false,
       child: Scrollbar(
         child: RefreshIndicator(
           onRefresh: cubit.refresh,
@@ -481,6 +482,12 @@ class _PlannerPageState extends State<PlannerPage> {
                         ),
                       ),
                     ),
+                  const SliverSafeArea(
+                    top: false,
+                    sliver: SliverToBoxAdapter(
+                      child: SizedBox.shrink(),
+                    ),
+                  ),
                 ],
               );
             },

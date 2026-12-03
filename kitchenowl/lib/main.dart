@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:background_fetch/background_fetch.dart';
 import 'package:flutter/foundation.dart';
+import 'package:liquid_glass_easy/liquid_glass_easy.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl_standalone.dart';
 // ignore: depend_on_referenced_packages
@@ -19,6 +20,9 @@ Future main() async {
   AppLog.init().ignore();
   registerForkDiagnostics();
   usePathUrlStrategy();
+  if (!kIsWeb && (Platform.isIOS || Platform.isMacOS)) {
+    await LiquidGlassShaders.ensureLoaded();
+  }
   if (!kIsWeb) await findSystemLocale(); //BUG in package for web?
   runApp(App());
   WearBridge.init();
