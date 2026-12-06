@@ -12,7 +12,7 @@ import 'package:kitchenowl/platform/dart_html/dart_html.dart' as html;
 class AuthCubit extends Cubit<AuthState> {
   bool _forcedOfflineMode = false;
 
-  AuthCubit({reloadTokenBeforeRequest = kIsWeb}) : super(const Loading()) {
+  AuthCubit({reloadTokenBeforeRequest = true}) : super(const Loading()) {
     ApiService.getInstance().addListener(updateState);
     ApiService.setTokenRotationHandler((token) =>
         SecureStorage.getInstance().write(key: 'TOKEN', value: token));
