@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/io_client.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:kitchenowl/config.dart';
 import 'package:kitchenowl/helpers/named_bytearray.dart';
 import 'package:kitchenowl/models/household.dart';
@@ -388,37 +389,77 @@ class ApiService {
     return const (success: false, body: null);
   }
 
-  Future<bool?> refreshAuth() async {
-    if (_handleTokenBeforeReauth != null) {
-      _refreshToken = await _handleTokenBeforeReauth!(_refreshToken);
-    }
-    if (_refreshToken == null || _refreshToken!.isEmpty) return false;
-    final _headers = Map<String, String>.from(headers);
-    _headers['Authorization'] = 'Bearer $_refreshToken';
+  /// Refresh tokens rotate and the backend logs the user out when an old one
+  /// is presented again. The UI, the background fetch, the widgets, the
+  /// calendar sync and the watch bridge each run their own [ApiService] (often
+  /// in separate engines), so the refresh is serialised across all of them with
+  /// an exclusive lock file. Returns null when there is no lock (web, or it
+  /// could not be taken in time): the refresh then goes ahead without one.
+  static Future<File?> _acquireRefreshLock() async {
+    if (kIsWeb) return null;
     try {
-      final res = await _client
-          .get(
-            Uri.parse('$baseUrl/auth/refresh'),
-            headers: _headers,
-          )
-          .timeout(_TIMEOUT);
-
-      if (res.statusCode == 200) {
-        final body = jsonDecode(res.body);
-        headers['Authorization'] = 'Bearer ${body['access_token']}';
-        _refreshToken = body['refresh_token'];
-        if (_handleTokenRotation != null) {
-          await _handleTokenRotation!(_refreshToken!);
+      final dir = await getApplicationSupportDirectory();
+      final file = File('${dir.path}/token_refresh.lock');
+      final deadline = DateTime.now().add(const Duration(seconds: 10));
+      while (DateTime.now().isBefore(deadline)) {
+        try {
+          await file.create(exclusive: true);
+          return file;
+        } on FileSystemException {
+          // Held by someone else. A lock that old belongs to a dead process.
+          try {
+            final age = DateTime.now().difference(await file.lastModified());
+            if (age > const Duration(seconds: 30)) await file.delete();
+          } catch (_) {}
+          await Future.delayed(const Duration(milliseconds: 100));
         }
-
-        return true;
-      } else if (res.statusCode == 401 || res.statusCode == 403) {
-        return false;
       }
     } catch (e, st) {
-      AppLog.warn('Token refresh failed', error: e, stack: st);
+      AppLog.warn('Token refresh lock failed', error: e, stack: st);
     }
     return null;
+  }
+
+  Future<bool?> refreshAuth() async {
+    final lock = await _acquireRefreshLock();
+    try {
+      // Read the token only once we hold the lock: whoever had it before us
+      // may have rotated it.
+      if (_handleTokenBeforeReauth != null) {
+        _refreshToken = await _handleTokenBeforeReauth!(_refreshToken);
+      }
+      if (_refreshToken == null || _refreshToken!.isEmpty) return false;
+      final _headers = Map<String, String>.from(headers);
+      _headers['Authorization'] = 'Bearer $_refreshToken';
+      try {
+        final res = await _client
+            .get(
+              Uri.parse('$baseUrl/auth/refresh'),
+              headers: _headers,
+            )
+            .timeout(_TIMEOUT);
+
+        if (res.statusCode == 200) {
+          final body = jsonDecode(res.body);
+          headers['Authorization'] = 'Bearer ${body['access_token']}';
+          _refreshToken = body['refresh_token'];
+          if (_handleTokenRotation != null) {
+            await _handleTokenRotation!(_refreshToken!);
+          }
+
+          return true;
+        } else if (res.statusCode == 401 || res.statusCode == 403) {
+          return false;
+        }
+      } catch (e, st) {
+        AppLog.warn('Token refresh failed', error: e, stack: st);
+      }
+      return null;
+    } finally {
+      try {
+        await lock?.delete();
+      } catch (_) {}
+    }
   }
 
   Future<String?> login(String username, String password) async {
